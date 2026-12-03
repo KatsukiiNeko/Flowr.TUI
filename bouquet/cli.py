@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--preset", choices=tuple(PRESETS), help="start from a preset")
     parser.add_argument("--theme", choices=THEME_NAMES, help="colour theme")
     parser.add_argument("--detail", choices=DETAIL_CHOICES, help="render detail level (32/64/128/256/auto)")
-    parser.add_argument("--style", choices=STYLE_CHOICES, help="render style (ascii/half/braille)")
+    parser.add_argument("--style", choices=STYLE_CHOICES, help="render style (ascii/half/braille/sextant)")
     parser.add_argument("--greenery", type=int, metavar="N", help="greenery amount (0-20)")
     parser.add_argument("--color-mode", choices=COLOR_MODES, help="colour mode (auto/256/truecolor/mono)")
     parser.add_argument("--fps", type=int, metavar="N", help="target frames per second (5-60)")
