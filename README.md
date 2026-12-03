@@ -33,8 +33,8 @@ Mix ten flower varieties, tune motion and effects live, choose how much detail t
 ## Quick start
 
 ```sh
-git clone https://github.com/KatsukiiNeko/Flowr.TUI.git Flwr.TUI
-cd Flwr.TUI
+git clone https://github.com/KatsukiiNeko/Flowr.TUI.git Flowr.TUI
+cd Flowr.TUI
 python -m bouquet
 ```
 
@@ -145,7 +145,7 @@ python -m bouquet --preset Classic --theme blush --detail 128 --style half
 --preset NAME       Start from a preset
 --theme NAME        Colour theme (classic, blush, moonlight, rainbow, ...)
 --detail LEVEL      Sample detail: auto, 32, 64, 128 or 256
---style STYLE       Glyph style: ascii, half or braille
+--style STYLE       Glyph style: ascii, half, braille or sextant
 --greenery N        Greenery sprigs (0-20)
 --color-mode MODE   Colour: auto, 256, truecolor or mono
 --fps N             Set target FPS (5-60)
@@ -155,6 +155,7 @@ python -m bouquet --preset Classic --theme blush --detail 128 --style half
 --no-color          Disable ANSI colour (also honours NO_COLOR)
 --gallery           Print the ten flower varieties and exit
 --snapshot [PATH]   Render one frame to stdout or PATH
+--size COLSxROWS    Explicit size for --snapshot and --gallery (e.g. 120x40)
 --at SECONDS        Set snapshot or starting animation time
 ```
 
