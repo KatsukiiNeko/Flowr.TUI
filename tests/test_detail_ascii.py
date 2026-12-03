@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import argparse
 import io
+import statistics
+import time
 import unittest
 from contextlib import redirect_stdout
 
 from bouquet.cli import build_parser, main as cli_main, parse_size
 from bouquet.config.settings import Settings
+from bouquet.geometry.camera import Camera, Projector, Viewport
 from bouquet.flowers import all_varieties
 from bouquet.render.buffer import CellBuffer
 from bouquet.render.flowers import rasterise_flower_heads
+from bouquet.render.frame import draw_scene
 from bouquet.render.gallery import _GalleryProjector
 from bouquet.render.resolvers import (
     GLYPH_MASKS,
@@ -28,8 +32,71 @@ from bouquet.render.samples import (
     SampleBuffer,
 )
 from bouquet.render.snapshot import render_snapshot
-from bouquet.scene.scene import FlowerHead
-from tools.detail_metrics import compare, measure
+from bouquet.scene.hearts import Hearts
+from bouquet.scene.scene import FlowerHead, build_scene
+
+
+def measure(detail: int, width: int, height: int, runs: int = 2):
+    """Measure one detail level; mirrors tools/detail_metrics.py for the tests."""
+    settings = Settings(
+        detail=str(detail), style="ascii", color_mode="256",
+        hearts=0, sparkles=False, babies=False, petal_fall=0, message="",
+    )
+    scene = build_scene(settings, detail=detail)
+    viewport = Viewport(width, max(1, height - 2), 0, 0)
+    hearts = Hearts(0, settings.seed)
+    stats = {}
+
+    def frame(collect: bool = False) -> CellBuffer:
+        buffer = CellBuffer(width, max(1, height - 2))
+        projector = Projector(Camera(settings.camera, settings.tilt), viewport, 0.0)
+        draw_scene(
+            buffer, scene, projector, settings, 0.0, hearts, 0.0,
+            (0, 0, width, max(1, height - 2)), scene.head_scale,
+            detail=detail, stats=stats if collect else None,
+        )
+        return buffer
+
+    buffer = frame(collect=True)
+    pairs = {
+        (buffer.chars[row][col], buffer.colors[row][col])
+        for row in range(buffer.rows) for col in range(buffer.cols)
+        if buffer.chars[row][col] != " "
+    }
+    timings = []
+    for _ in range(max(1, runs)):
+        started = time.perf_counter()
+        frame()
+        timings.append((time.perf_counter() - started) * 1000.0)
+    matched = int(stats.get("ascii_matched_cells", 0))
+    residual = float(stats.get("ascii_mask_residual", 0.0))
+    return {
+        "detail": detail,
+        "cells": sum(1 for row in buffer.chars for ch in row if ch != " "),
+        "glyphs": len({ch for ch, _ in pairs}),
+        "pairs": len(pairs),
+        "partial_cells": int(stats.get("ascii_partial_cells", 0)),
+        "mask_residual": residual,
+        "mask_residual_per_cell": residual / matched if matched else 0.0,
+        "median_ms": statistics.median(timings),
+        "rows": ["".join(buffer.chars[row]) for row in range(buffer.rows)],
+    }
+
+
+def compare(reports):
+    previous = None
+    for report in reports:
+        if previous is None:
+            report["changed_pct"] = None
+        else:
+            total = len(previous["rows"]) * max(1, len(previous["rows"][0]))
+            changed = sum(
+                1 for old, new in zip(previous["rows"], report["rows"])
+                for a, b in zip(old, new) if a != b
+            )
+            report["changed_pct"] = 100.0 * changed / max(1, total)
+        previous = report
+    return reports
 
 
 class GlyphMaskTests(unittest.TestCase):
